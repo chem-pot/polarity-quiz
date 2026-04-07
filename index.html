@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>극성·무극성 분자 퀴즈</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0;}
+body{font-family:'Apple SD Gothic Neo',sans-serif;background:#f0f4f8;color:#222;}
+.wrap{max-width:860px;margin:0 auto;padding:1.2rem;}
+.hdr{text-align:center;margin-bottom:1.2rem;}
+.hdr h1{font-size:21px;font-weight:700;color:#1a2a4a;margin-bottom:4px;}
+.hdr p{font-size:13px;color:#666;}
+
+/* 점수바 */
+.scorebar{display:flex;align-items:center;justify-content:space-between;background:#fff;border:1px solid #dde4ef;border-radius:12px;padding:.7rem 1.2rem;margin-bottom:1rem;}
+.score-label{font-size:12px;color:#888;font-weight:600;text-transform:uppercase;letter-spacing:.05em;}
+.score-val{font-size:22px;font-weight:700;color:#1a2a4a;}
+.score-sub{font-size:12px;color:#aaa;margin-top:1px;}
+.progress-wrap{flex:1;margin:0 1.5rem;}
+.progress-track{height:8px;background:#e8edf5;border-radius:4px;overflow:hidden;}
+.progress-fill{height:100%;background:linear-gradient(90deg,#3b82f6,#6366f1);border-radius:4px;transition:width .4s;}
+.progress-txt{font-size:11px;color:#aaa;margin-top:4px;text-align:right;}
+
+/* 메인 */
+.main{display:grid;grid-template-columns:1fr 1fr;gap:1rem;}
+@media(max-width:600px){.main{grid-template-columns:1fr;}}
+
+/* 문제 카드 */
+.question-card{background:#fff;border:1px solid #dde4ef;border-radius:14px;padding:1rem;display:flex;flex-direction:column;align-items:center;}
+.q-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.5rem;align-self:flex-start;}
+.formula-big{font-size:22px;font-weight:700;color:#1a2a4a;margin-bottom:.3rem;}
+.mol-name{font-size:12px;color:#888;margin-bottom:.6rem;}
+#qcanvasWrap{position:relative;width:100%;}
+#qcanvas{width:100%;border-radius:10px;border:1px solid #e4ebf5;background:#f4f7fb;display:block;cursor:grab;}
+#qcanvas:active{cursor:grabbing;}
+#qlabelLayer{position:absolute;top:0;left:0;pointer-events:none;overflow:hidden;}
+.atom-label{position:absolute;transform:translate(-50%,-50%);font-weight:700;color:#fff;
+  text-shadow:-1px -1px 0 rgba(0,0,0,.85),1px -1px 0 rgba(0,0,0,.85),-1px 1px 0 rgba(0,0,0,.85),1px 1px 0 rgba(0,0,0,.85),0 0 6px rgba(0,0,0,.6);
+  white-space:nowrap;pointer-events:none;line-height:1;}
+.atom-label.dark{color:#111;text-shadow:-1px -1px 0 rgba(255,255,255,.9),1px -1px 0 rgba(255,255,255,.9),-1px 1px 0 rgba(255,255,255,.9),1px 1px 0 rgba(255,255,255,.9);}
+.q-hint{font-size:11px;color:#bbb;margin-top:.4rem;}
+
+/* 선택 영역 */
+.answer-card{background:#fff;border:1px solid #dde4ef;border-radius:14px;padding:1rem;display:flex;flex-direction:column;justify-content:center;}
+.a-title{font-size:11px;font-weight:600;color:#888;text-transform:uppercase;letter-spacing:.05em;margin-bottom:.8rem;}
+.drop-zone{border:2px dashed #c7d5ec;border-radius:10px;padding:1rem .8rem;text-align:center;margin-bottom:.8rem;min-height:70px;display:flex;align-items:center;justify-content:center;transition:all .2s;cursor:pointer;position:relative;}
+.drop-zone:hover{border-color:#3b82f6;background:#f0f7ff;}
+.drop-zone .dz-label{font-size:14px;font-weight:700;margin-bottom:4px;}
+.drop-zone .dz-sub{font-size:11px;color:#aaa;}
+.dz-polar .dz-label{color:#dc2626;}
+.dz-nonpolar .dz-label{color:#2563eb;}
+/* 정답/오답 상태 */
+.drop-zone.correct{border-color:#16a34a;background:#f0fdf4;animation:pulse-green .4s;}
+.drop-zone.wrong{border-color:#dc2626;background:#fef2f2;animation:shake .35s;}
+@keyframes pulse-green{0%{transform:scale(1)}50%{transform:scale(1.03)}100%{transform:scale(1)}}
+@keyframes shake{0%{transform:translateX(0)}25%{transform:translateX(-6px)}50%{transform:translateX(6px)}75%{transform:translateX(-4px)}100%{transform:translateX(0)}}
+
+.feedback{font-size:13px;line-height:1.6;color:#444;background:#f8fafc;border-radius:8px;padding:.7rem .9rem;margin-top:.2rem;min-height:54px;border:1px solid #e8edf5;}
+.feedback.show-correct{border-color:#bbf7d0;background:#f0fdf4;color:#15803d;}
+.feedback.show-wrong{border-color:#fecaca;background:#fef2f2;color:#b91c1c;}
+
+.btn-next{width:100%;margin-top:.8rem;padding:.65rem;border-radius:10px;border:none;background:#3b82f6;color:#fff;font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;display:none;}
+.btn-next:hover{background:#2563eb;}
+.btn-next.visible{display:block;}
+
+/* 결과 화면 */
+.result-screen{display:none;text-align:center;background:#fff;border:1px solid #dde4ef;border-radius:14px;padding:2rem 1.5rem;}
+.result-screen.show{display:block;}
+.result-emoji{font-size:52px;margin-bottom:.5rem;}
+.result-score{font-size:38px;font-weight:700;color:#1a2a4a;margin-bottom:.3rem;}
+.result-msg{font-size:15px;color:#555;margin-bottom:1.2rem;}
+.result-list{text-align:left;margin-bottom:1.2rem;}
+.result-item{display:flex;align-items:center;gap:.6rem;font-size:13px;padding:.4rem 0;border-bottom:1px solid #f0f4f8;}
+.ri-formula{font-weight:700;min-width:70px;color:#1a2a4a;}
+.ri-badge{font-size:11px;padding:2px 8px;border-radius:10px;font-weight:600;}
+.ri-polar{background:#fee2e2;color:#dc2626;}
+.ri-nonpolar{background:#dbeafe;color:#1d4ed8;}
+.ri-mark{font-size:16px;margin-left:auto;}
+.btn-restart{padding:.65rem 2rem;border-radius:10px;border:none;background:#3b82f6;color:#fff;font-size:14px;font-weight:700;cursor:pointer;}
+.btn-restart:hover{background:#2563eb;}
+
+/* 인트로 화면 */
+.intro-screen{background:#fff;border:1px solid #dde4ef;border-radius:14px;padding:2rem 2rem 1.8rem;}
+.intro-screen h2{font-size:18px;font-weight:700;color:#1a2a4a;margin-bottom:1.2rem;padding-bottom:.7rem;border-bottom:2px solid #e8edf5;}
+.intro-steps{display:flex;flex-direction:column;gap:1rem;margin-bottom:1.5rem;}
+.intro-step{display:flex;gap:.9rem;align-items:flex-start;}
+.step-num{width:30px;height:30px;border-radius:50%;background:#3b82f6;color:#fff;font-size:14px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px;}
+.step-title{font-size:14px;font-weight:700;color:#1a2a4a;margin-bottom:4px;}
+.step-desc{font-size:13px;color:#555;line-height:1.7;}
+.step-sub{display:flex;flex-direction:column;gap:3px;margin-top:5px;}
+.step-sub span{font-size:12px;color:#666;padding-left:.5rem;border-left:2px solid #bfdbfe;line-height:1.5;}
+.intro-tip{background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:.85rem 1rem;margin-bottom:1.5rem;}
+.intro-tip p{font-size:13px;color:#1e40af;line-height:1.7;}
+.intro-tip strong{font-weight:700;}
+.btn-start{width:100%;padding:.75rem;border-radius:10px;border:none;background:#3b82f6;color:#fff;font-size:15px;font-weight:700;cursor:pointer;transition:background .15s;}
+.btn-start:hover{background:#2563eb;}
+
+/* 히스토리 */
+.history{margin-top:1rem;display:flex;flex-wrap:wrap;gap:6px;}
+.h-dot{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;}
+.h-dot.ok{background:#bbf7d0;color:#15803d;}
+.h-dot.fail{background:#fecaca;color:#b91c1c;}
+.h-dot.pending{background:#e8edf5;color:#aaa;}
+</style>
+</head>
+<body>
+<div class="wrap">
+<div class="hdr">
+  <h1>극성 · 무극성 분자 퀴즈</h1>
+  <p>분자의 구조를 보고 극성과 무극성을 판단해보세요</p>
+</div>
+
+<!-- 인트로 화면 -->
+<div class="intro-screen" id="introScreen">
+  <h2>분자의 극성 판단하기</h2>
+  <div class="intro-steps">
+    <div class="intro-step">
+      <div class="step-num">1</div>
+      <div>
+        <div class="step-title">결합의 쌍극자 모멘트를 파악한다</div>
+        <div class="step-desc">전기음성도 차이가 있는 두 원자 사이의 결합에는 쌍극자 모멘트가 생긴다. 전기음성도가 큰 원자 쪽이 δ−, 작은 원자 쪽이 δ+ 가 된다.</div>
+        <div class="step-sub">
+          <span>전기음성도: F > O > N > Cl > C > H 순</span>
+          <span>같은 원자 사이의 결합(예: H–H)은 쌍극자 모멘트 = 0</span>
+        </div>
+      </div>
+    </div>
+    <div class="intro-step">
+      <div class="step-num">2</div>
+      <div>
+        <div class="step-title">분자 구조에 따라 쌍극자 모멘트의 합을 구한다</div>
+        <div class="step-desc">각 결합의 쌍극자 모멘트는 벡터이므로, 분자 전체의 쌍극자 모멘트는 이들의 벡터 합으로 결정된다.</div>
+        <div class="step-sub">
+          <span>벡터 합 ≠ 0 → 극성 분자 (비대칭 구조, 비대칭 원자 배치)</span>
+          <span>벡터 합 = 0 → 무극성 분자 (대칭 구조 + 같은 원자 배치)</span>
+          <span>주의: 직선형이어도 양 끝 원자가 다르면 극성! (예: HCN)</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="intro-tip">
+    <p><strong>💡 핵심 판단 기준</strong><br>
+    구조가 대칭 <strong>AND</strong> 결합 원자가 모두 동일 → 무극성<br>
+    둘 중 하나라도 해당 안 되면 → 극성일 가능성이 높다</p>
+  </div>
+  <button class="btn-start" onclick="beginQuiz()">퀴즈 시작하기 →</button>
+</div>
+
+<!-- 퀴즈 영역 (처음엔 숨김) -->
+<div id="quizArea" style="display:none;">
+<div class="scorebar">
+  <div>
+    <div class="score-label">점수</div>
+    <div class="score-val" id="scoreVal">0</div>
+    <div class="score-sub" id="scoreSub">0 / 0</div>
+  </div>
+  <div class="progress-wrap">
+    <div class="progress-track"><div class="progress-fill" id="progFill" style="width:0%"></div></div>
+    <div class="progress-txt" id="progTxt">0 / 12</div>
+  </div>
+  <div class="history" id="history"></div>
+</div>
+
+<div class="main" id="mainArea">
+  <!-- 문제 카드 -->
+  <div class="question-card">
+    <div class="q-title">이 분자는?</div>
+    <div class="formula-big" id="qFormula"></div>
+    <div class="mol-name" id="qName"></div>
+    <div id="qcanvasWrap">
+      <canvas id="qcanvas" height="240"></canvas>
+      <div id="qlabelLayer"></div>
+    </div>
+    <div class="q-hint">드래그로 회전 가능</div>
+  </div>
+
+  <!-- 선택 카드 -->
+  <div class="answer-card">
+    <div class="a-title">분류를 선택하세요</div>
+    <div class="drop-zone dz-polar" id="zonePolar" onclick="answer('polar')">
+      <div>
+        <div class="dz-label">🔴 극성 분자</div>
+        <div class="dz-sub">쌍극자 모멘트 ≠ 0</div>
+      </div>
+    </div>
+    <div class="drop-zone dz-nonpolar" id="zoneNonpolar" onclick="answer('nonpolar')">
+      <div>
+        <div class="dz-label">🔵 무극성 분자</div>
+        <div class="dz-sub">쌍극자 모멘트 = 0</div>
+      </div>
+    </div>
+    <div class="feedback" id="feedback">← 위 버튼을 눌러 분류해보세요</div>
+    <button class="btn-next" id="btnNext" onclick="nextQ()">다음 문제 →</button>
+  </div>
+</div>
+
+<!-- 결과 화면 -->
+<div class="result-screen" id="resultScreen">
+  <div class="result-emoji" id="resEmoji"></div>
+  <div class="result-score" id="resScore"></div>
+  <div class="result-msg" id="resMsg"></div>
+  <div class="result-list" id="resList"></div>
+  <button class="btn-restart" onclick="goIntro()">처음으로 돌아가기</button>
+</div>
+</div><!-- /quizArea -->
+</div><!-- /wrap -->
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+const D2R=Math.PI/180;
+const RADII={H:.31,Be:.96,B:.84,C:.76,N:.71,O:.66,F:.57,Cl:.99,S:1.04};
+function R(el){return(RADII[el]||0.75)*0.85;}
+
+const H2O_HALF=104.5/2*D2R;
+const sp3lp1=new THREE.Vector3(0,Math.cos(52.75*D2R), Math.sin(52.75*D2R)).normalize();
+const sp3lp2=new THREE.Vector3(0,Math.cos(52.75*D2R),-Math.sin(52.75*D2R)).normalize();
+
+/* ── 퀴즈 분자 데이터 ── */
+const QUIZ_MOLS=[
+  {formula:'BeCl₂',name:'염화베릴륨',polarity:'nonpolar',
+   reason:'직선형(180°) → 결합 쌍극자가 정반대로 상쇄 → 무극성',
+   atoms:[
+     {el:'Be',color:0xffaa33,x:0,y:0,z:0},
+     {el:'Cl',color:0x22cc55,x:2.1,y:0,z:0},
+     {el:'Cl',color:0x22cc55,x:-2.1,y:0,z:0},
+   ],bonds:[[0,1],[0,2]]},
+
+  {formula:'BeF₂',name:'플루오린화베릴륨',polarity:'nonpolar',
+   reason:'직선형(180°) → 결합 쌍극자 상쇄 → 무극성',
+   atoms:[
+     {el:'Be',color:0xffaa33,x:0,y:0,z:0},
+     {el:'F', color:0x00bbbb,x:1.9,y:0,z:0},
+     {el:'F', color:0x00bbbb,x:-1.9,y:0,z:0},
+   ],bonds:[[0,1],[0,2]]},
+
+  {formula:'HCN',name:'사이안화수소',polarity:'polar',
+   reason:'직선형이지만 H–C≡N으로 양 끝 원자가 달라 쌍극자가 상쇄되지 않음 → 극성',
+   atoms:[
+     {el:'H',color:0xcccccc,x:-1.9,y:0,z:0},
+     {el:'C',color:0x666666,x:0,y:0,z:0},
+     {el:'N',color:0x3377ee,x:1.8,y:0,z:0},
+   ],bonds:[[0,1],[1,2]],tripleBonds:[[1,2]]},
+
+  {formula:'FCN',name:'플루오린화사이안',polarity:'polar',
+   reason:'직선형이지만 F–C≡N으로 양 끝이 달라 쌍극자 상쇄 안 됨 → 극성',
+   atoms:[
+     {el:'F',color:0x00bbbb,x:-1.8,y:0,z:0},
+     {el:'C',color:0x666666,x:0,y:0,z:0},
+     {el:'N',color:0x3377ee,x:1.8,y:0,z:0},
+   ],bonds:[[0,1],[1,2]],tripleBonds:[[1,2]]},
+
+  {formula:'H₂O',name:'물',polarity:'polar',
+   reason:'굽은형(104.5°) → 쌍극자 합력이 위쪽으로 남음 → 극성',
+   atoms:[
+     {el:'O',color:0xff3333,x:0,y:0,z:0},
+     {el:'H',color:0xcccccc,x: 1.45*Math.sin(H2O_HALF),y:-1.45*Math.cos(H2O_HALF),z:0},
+     {el:'H',color:0xcccccc,x:-1.45*Math.sin(H2O_HALF),y:-1.45*Math.cos(H2O_HALF),z:0},
+   ],bonds:[[0,1],[0,2]]},
+
+  {formula:'H₂S',name:'황화수소',polarity:'polar',
+   reason:'굽은형(92°) → H₂O와 동일하게 쌍극자 합력이 남음 → 극성',
+   atoms:(()=>{const a=92/2*D2R;return{
+     a:[
+       {el:'S',color:0xddbb00,x:0,y:0,z:0},
+       {el:'H',color:0xcccccc,x: 1.55*Math.sin(a),y:-1.55*Math.cos(a),z:0},
+       {el:'H',color:0xcccccc,x:-1.55*Math.sin(a),y:-1.55*Math.cos(a),z:0},
+     ],bonds:[[0,1],[0,2]]};
+   })().a, bonds:(()=>{const a=92/2*D2R;return[[0,1],[0,2]];})()},
+
+  {formula:'FNO',name:'플루오린화나이트로실',polarity:'polar',
+   reason:'굽은형(110°) + 비대칭 원자 → 쌍극자 합력이 남음 → 극성',
+   atoms:(()=>{const h=110/2*D2R;return[
+     {el:'N',color:0x3377ee,x:0,y:0,z:0},
+     {el:'F',color:0x00bbbb,x:-1.75*Math.sin(h),y:-1.75*Math.cos(h),z:0},
+     {el:'O',color:0xff3333,x: 1.75*Math.sin(h),y:-1.75*Math.cos(h),z:0},
+   ];})(),bonds:[[0,1],[0,2]],doubleBonds:[[0,2]]},
+
+  {formula:'BH₃',name:'삼수소화붕소',polarity:'nonpolar',
+   reason:'평면삼각형(120°) + 같은 원자 3개 → 쌍극자 벡터 합 = 0 → 무극성',
+   atoms:[
+     {el:'B',color:0xff8800,x:0,y:0,z:0},
+     {el:'H',color:0xcccccc,x:1.7,y:0,z:0},
+     {el:'H',color:0xcccccc,x:1.7*Math.cos(2*Math.PI/3),y:0,z:1.7*Math.sin(2*Math.PI/3)},
+     {el:'H',color:0xcccccc,x:1.7*Math.cos(4*Math.PI/3),y:0,z:1.7*Math.sin(4*Math.PI/3)},
+   ],bonds:[[0,1],[0,2],[0,3]]},
+
+  {formula:'BF₃',name:'삼플루오린화붕소',polarity:'nonpolar',
+   reason:'평면삼각형(120°) + 같은 원자 3개 → 쌍극자 합 = 0 → 무극성',
+   atoms:[
+     {el:'B',color:0xff8800,x:0,y:0,z:0},
+     {el:'F',color:0x00bbbb,x:1.9,y:0,z:0},
+     {el:'F',color:0x00bbbb,x:1.9*Math.cos(2*Math.PI/3),y:0,z:1.9*Math.sin(2*Math.PI/3)},
+     {el:'F',color:0x00bbbb,x:1.9*Math.cos(4*Math.PI/3),y:0,z:1.9*Math.sin(4*Math.PI/3)},
+   ],bonds:[[0,1],[0,2],[0,3]]},
+
+  {formula:'CH₂O',name:'폼알데하이드',polarity:'polar',
+   reason:'평면삼각형이지만 C=O vs C–H 비대칭 → 쌍극자 합력이 남음 → 극성',
+   atoms:[
+     {el:'C',color:0x666666,x:0,y:0,z:0},
+     {el:'O',color:0xff3333,x:1.9,y:0,z:0},
+     {el:'H',color:0xcccccc,x:-0.9,y:0,z:1.5},
+     {el:'H',color:0xcccccc,x:-0.9,y:0,z:-1.5},
+   ],bonds:[[0,1],[0,2],[0,3]],doubleBonds:[[0,1]]},
+
+  {formula:'NH₃',name:'암모니아',polarity:'polar',
+   reason:'삼각뿔형 → 비공유 전자쌍 방향으로 쌍극자 합력이 남음 → 극성',
+   atoms:[
+     {el:'N',color:0x3377ee,x:0,y:0.3,z:0},
+     {el:'H',color:0xcccccc,x:1.3,y:-0.7,z:0},
+     {el:'H',color:0xcccccc,x:-0.65,y:-0.7,z:1.13},
+     {el:'H',color:0xcccccc,x:-0.65,y:-0.7,z:-1.13},
+   ],bonds:[[0,1],[0,2],[0,3]]},
+
+  {formula:'CH₄',name:'메테인',polarity:'nonpolar',
+   reason:'정사면체형 + 같은 원자 4개 → 쌍극자 벡터 합 = 0 → 무극성',
+   atoms:[
+     {el:'C',color:0x666666,x:0,y:0,z:0},
+     {el:'H',color:0xcccccc,x:1.1,y:1.1,z:1.1},
+     {el:'H',color:0xcccccc,x:-1.1,y:-1.1,z:1.1},
+     {el:'H',color:0xcccccc,x:-1.1,y:1.1,z:-1.1},
+     {el:'H',color:0xcccccc,x:1.1,y:-1.1,z:-1.1},
+   ],bonds:[[0,1],[0,2],[0,3],[0,4]]},
+
+  {formula:'CCl₄',name:'사염화탄소',polarity:'nonpolar',
+   reason:'정사면체형 + 같은 원자 4개 → 쌍극자 합 = 0 → 무극성',
+   atoms:[
+     {el:'C', color:0x666666,x:0,y:0,z:0},
+     {el:'Cl',color:0x22cc55,x:1.5,y:1.5,z:1.5},
+     {el:'Cl',color:0x22cc55,x:-1.5,y:-1.5,z:1.5},
+     {el:'Cl',color:0x22cc55,x:-1.5,y:1.5,z:-1.5},
+     {el:'Cl',color:0x22cc55,x:1.5,y:-1.5,z:-1.5},
+   ],bonds:[[0,1],[0,2],[0,3],[0,4]]},
+
+  {formula:'CH₂Cl₂',name:'다이클로로메테인',polarity:'polar',
+   reason:'정사면체형이지만 H 2개·Cl 2개 비대칭 → 쌍극자 합력이 남음 → 극성',
+   atoms:[
+     {el:'C', color:0x666666,x:0,y:0,z:0},
+     {el:'H', color:0xcccccc,x:1.1,y:1.1,z:1.1},
+     {el:'H', color:0xcccccc,x:-1.1,y:-1.1,z:1.1},
+     {el:'Cl',color:0x22cc55,x:-1.5,y:1.5,z:-1.5},
+     {el:'Cl',color:0x22cc55,x:1.5,y:-1.5,z:-1.5},
+   ],bonds:[[0,1],[0,2],[0,3],[0,4]]},
+];
+
+/* H2S bonds 별도 수정 */
+QUIZ_MOLS[5].bonds=[[0,1],[0,2]];
+
+/* ── Three.js 초기화 ── */
+const canvas=document.getElementById('qcanvas');
+const labelLayer=document.getElementById('qlabelLayer');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true});
+renderer.setPixelRatio(window.devicePixelRatio);
+renderer.setClearColor(0xf4f7fb,1);
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,.1,100);
+camera.position.set(0,0,9);
+scene.add(new THREE.AmbientLight(0xffffff,.65));
+const dl=new THREE.DirectionalLight(0xffffff,.8);dl.position.set(5,8,5);scene.add(dl);
+const dl2=new THREE.DirectionalLight(0xaaccff,.3);dl2.position.set(-5,-3,-3);scene.add(dl2);
+
+let molGroup=null,isDrag=false,lx=0,ly=0,rotX=.25,rotY=.4,scl=1,animating=true;
+let atomData=[];
+
+function cyl(a,b,col,rad){
+  const s=new THREE.Vector3(a.x,a.y,a.z),e=new THREE.Vector3(b.x,b.y,b.z);
+  const d=new THREE.Vector3().subVectors(e,s),len=d.length();
+  const mid=new THREE.Vector3().addVectors(s,e).multiplyScalar(.5);
+  const g=new THREE.CylinderGeometry(rad,rad,len,16);
+  const mesh=new THREE.Mesh(g,new THREE.MeshPhongMaterial({color:col,shininess:40}));
+  mesh.position.copy(mid);mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),d.normalize());
+  return mesh;
+}
+
+function buildMol(mol){
+  if(molGroup) scene.remove(molGroup);
+  molGroup=new THREE.Group();
+  atomData=[];
+
+  mol.bonds.forEach(([i,j])=>{
+    const a=mol.atoms[i],b=mol.atoms[j];
+    const isT=mol.tripleBonds&&mol.tripleBonds.some(t=>t[0]===i&&t[1]===j);
+    const isD=mol.doubleBonds&&mol.doubleBonds.some(t=>(t[0]===i&&t[1]===j)||(t[0]===j&&t[1]===i));
+    if(isT||isD){
+      const dir=new THREE.Vector3(b.x-a.x,b.y-a.y,b.z-a.z).normalize();
+      const up=Math.abs(dir.dot(new THREE.Vector3(0,1,0)))<0.9?new THREE.Vector3(0,1,0):new THREE.Vector3(0,0,1);
+      const perp=new THREE.Vector3().crossVectors(dir,up).normalize();
+      if(isT){
+        [0,-0.18,0.18].forEach(d=>{
+          const pa={x:a.x+perp.x*d,y:a.y+perp.y*d,z:a.z+perp.z*d};
+          const pb={x:b.x+perp.x*d,y:b.y+perp.y*d,z:b.z+perp.z*d};
+          molGroup.add(cyl(pa,pb,0xaaaaaa,.07));
+        });
+      } else {
+        [-0.13,0.13].forEach(d=>{
+          const pa={x:a.x+perp.x*d,y:a.y+perp.y*d,z:a.z+perp.z*d};
+          const pb={x:b.x+perp.x*d,y:b.y+perp.y*d,z:b.z+perp.z*d};
+          molGroup.add(cyl(pa,pb,0xaaaaaa,.09));
+        });
+      }
+    } else {
+      molGroup.add(cyl(a,b,0xcccccc,.13));
+    }
+  });
+
+  mol.atoms.forEach(a=>{
+    const r=R(a.el);
+    const geo=new THREE.SphereGeometry(r,32,32);
+    const mat=new THREE.MeshPhongMaterial({color:a.color,shininess:90,specular:0x444444});
+    const mesh=new THREE.Mesh(geo,mat);
+    mesh.position.set(a.x,a.y,a.z);
+    molGroup.add(mesh);
+    atomData.push({localPos:new THREE.Vector3(a.x,a.y,a.z),el:a.el,color:a.color,r});
+  });
+
+  scene.add(molGroup);
+}
+
+function buildLabelDOM(mol){
+  labelLayer.innerHTML='';
+  mol.atoms.forEach(a=>{
+    const div=document.createElement('div');
+    div.className='atom-label';
+    const rr=(a.color>>16)&0xff,gg=(a.color>>8)&0xff,bb=a.color&0xff;
+    if(rr*.299+gg*.587+bb*.114>140) div.classList.add('dark');
+    div.textContent=a.el;
+    div.style.fontSize=Math.max(12,Math.round(10+R(a.el)*9))+'px';
+    labelLayer.appendChild(div);
+  });
+}
+
+function updateLabels(){
+  if(!molGroup) return;
+  const cw=canvas.clientWidth,ch=canvas.clientHeight;
+  const lbls=labelLayer.querySelectorAll('.atom-label');
+  atomData.forEach((item,i)=>{
+    const wp=item.localPos.clone();
+    molGroup.localToWorld(wp);
+    const ndc=wp.clone().project(camera);
+    const px=(ndc.x*.5+.5)*cw, py=(-.5*ndc.y+.5)*ch;
+    if(lbls[i]){lbls[i].style.left=px+'px';lbls[i].style.top=py+'px';}
+  });
+}
+
+function resizeCanvas(){
+  const wrap=document.getElementById('qcanvasWrap');
+  const w=wrap.clientWidth, h=Math.min(w,260);
+  renderer.setSize(w,h);
+  camera.aspect=w/h; camera.updateProjectionMatrix();
+  labelLayer.style.width=w+'px'; labelLayer.style.height=h+'px';
+}
+
+canvas.addEventListener('mousedown',e=>{isDrag=true;lx=e.clientX;ly=e.clientY;});
+window.addEventListener('mousemove',e=>{
+  if(!isDrag||!molGroup)return;
+  rotY+=(e.clientX-lx)*.012; rotX+=(e.clientY-ly)*.012;
+  lx=e.clientX; ly=e.clientY;
+});
+window.addEventListener('mouseup',()=>isDrag=false);
+canvas.addEventListener('touchstart',e=>{isDrag=true;lx=e.touches[0].clientX;ly=e.touches[0].clientY;});
+canvas.addEventListener('touchmove',e=>{
+  if(!isDrag||!molGroup)return;
+  rotY+=(e.touches[0].clientX-lx)*.014; rotX+=(e.touches[0].clientY-ly)*.014;
+  lx=e.touches[0].clientX; ly=e.touches[0].clientY; e.preventDefault();
+},{passive:false});
+canvas.addEventListener('touchend',()=>isDrag=false);
+canvas.addEventListener('wheel',e=>{scl=Math.min(2,Math.max(.4,scl-e.deltaY*.001));e.preventDefault();},{passive:false});
+
+(function loop(){
+  requestAnimationFrame(loop);
+  if(molGroup){
+    if(!isDrag) rotY+=.005;
+    molGroup.rotation.x=rotX; molGroup.rotation.y=rotY; molGroup.scale.setScalar(scl);
+  }
+  renderer.render(scene,camera);
+  updateLabels();
+})();
+
+/* ── 퀴즈 로직 ── */
+let order=[], curQ=0, score=0, results=[], answered=false;
+
+function shuffle(arr){
+  const a=[...arr];
+  for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}
+  return a;
+}
+
+function startQuiz(){
+  order=shuffle(QUIZ_MOLS);
+  curQ=0; score=0; results=[];
+  answered=false;
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('mainArea').style.display='grid';
+  updateScorebar();
+  loadQ();
+}
+
+function loadQ(){
+  answered=false;
+  const mol=order[curQ];
+  document.getElementById('qFormula').textContent=mol.formula;
+  document.getElementById('qName').textContent=mol.name;
+  document.getElementById('feedback').textContent='← 위 버튼을 눌러 분류해보세요';
+  document.getElementById('feedback').className='feedback';
+  document.getElementById('zonePolar').className='drop-zone dz-polar';
+  document.getElementById('zoneNonpolar').className='drop-zone dz-nonpolar';
+  document.getElementById('btnNext').classList.remove('visible');
+  resizeCanvas();
+  buildMol(mol); buildLabelDOM(mol);
+  rotX=.25; rotY=.4; scl=1;
+}
+
+function answer(choice){
+  if(answered) return;
+  answered=true;
+  const mol=order[curQ];
+  const correct=choice===mol.polarity;
+  if(correct) score++;
+  results.push({mol,correct,choice});
+
+  const zone=choice==='polar'?document.getElementById('zonePolar'):document.getElementById('zoneNonpolar');
+  zone.classList.add(correct?'correct':'wrong');
+
+  const fb=document.getElementById('feedback');
+  fb.className='feedback '+(correct?'show-correct':'show-wrong');
+  const icon=correct?'✅':'❌';
+  const pLabel=mol.polarity==='polar'?'극성':'무극성';
+  fb.textContent=`${icon} 정답: ${pLabel} 분자 — ${mol.reason}`;
+
+  document.getElementById('btnNext').classList.add('visible');
+  updateScorebar();
+}
+
+function nextQ(){
+  curQ++;
+  if(curQ>=order.length){ showResult(); return; }
+  loadQ();
+}
+
+function updateScorebar(){
+  const total=order.length, done=results.length;
+  document.getElementById('scoreVal').textContent=score;
+  document.getElementById('scoreSub').textContent=done+' / '+total+' 완료';
+  document.getElementById('progFill').style.width=(done/total*100)+'%';
+  document.getElementById('progTxt').textContent=done+' / '+total;
+
+  const hist=document.getElementById('history');
+  hist.innerHTML='';
+  for(let i=0;i<total;i++){
+    const d=document.createElement('div');
+    if(i<results.length){
+      d.className='h-dot '+(results[i].correct?'ok':'fail');
+      d.textContent=results[i].correct?'○':'✗';
+    } else {
+      d.className='h-dot pending';
+      d.textContent=(i+1);
+    }
+    hist.appendChild(d);
+  }
+}
+
+function showResult(){
+  document.getElementById('mainArea').style.display='none';
+  const rs=document.getElementById('resultScreen');
+  rs.classList.add('show');
+  const pct=Math.round(score/order.length*100);
+  let emoji='😊',msg='잘 했어요!';
+  if(pct===100){emoji='🏆';msg='완벽해요! 모두 맞혔습니다!';}
+  else if(pct>=80){emoji='🎉';msg='훌륭해요! 거의 다 맞혔네요.';}
+  else if(pct>=60){emoji='👍';msg='괜찮아요! 조금만 더 복습해봐요.';}
+  else{emoji='📚';msg='다시 한번 풀어보면 좋겠어요!';}
+  document.getElementById('resEmoji').textContent=emoji;
+  document.getElementById('resScore').textContent=score+' / '+order.length+' ('+pct+'%)';
+  document.getElementById('resMsg').textContent=msg;
+
+  const list=document.getElementById('resList');
+  list.innerHTML='';
+  results.forEach(r=>{
+    const div=document.createElement('div');
+    div.className='result-item';
+    const pLabel=r.mol.polarity==='polar'?'극성':'무극성';
+    const cls=r.mol.polarity==='polar'?'ri-polar':'ri-nonpolar';
+    div.innerHTML=`
+      <span class="ri-formula">${r.mol.formula}</span>
+      <span class="ri-badge ${cls}">${pLabel}</span>
+      <span style="font-size:12px;color:#666;flex:1;margin-left:.4rem;">${r.mol.name}</span>
+      <span class="ri-mark">${r.correct?'✅':'❌'}</span>`;
+    list.appendChild(div);
+  });
+}
+
+window.addEventListener('resize',()=>{if(!document.getElementById('resultScreen').classList.contains('show')) resizeCanvas();});
+
+function beginQuiz(){
+  document.getElementById('introScreen').style.display='none';
+  document.getElementById('quizArea').style.display='block';
+  startQuiz();
+}
+
+function goIntro(){
+  document.getElementById('resultScreen').classList.remove('show');
+  document.getElementById('mainArea').style.display='grid';
+  document.getElementById('quizArea').style.display='none';
+  document.getElementById('introScreen').style.display='block';
+}
+
+/* 초기 진입: 인트로 표시 */
+document.getElementById('quizArea').style.display='none';
+document.getElementById('introScreen').style.display='block';
+</script>
+</body>
+</html>
